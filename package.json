@@ -1,0 +1,15 @@
+{
+  "name": "m•bot",
+  "version": "1.0.45",
+  "description": "A personal Discord bot for Mining Bangladesh with AFK, Welcome, Auto-Response, Nickname, Status, Moderation, and Fun commands (Choose, Coinflip, Truth or Dare).",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "canvas": "^3.2.0",
+    "discord.js": "^14.25.1",
+    "openai": "^6.9.1"
+  }
+}
