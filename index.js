@@ -1575,38 +1575,72 @@ Type \`reset\` to revert back to your original name. Examples: Shadow, Phoenix, 
                 TeamUser: '<:teamuser:1316695784596049979>'
             };
             
+            // Fetch flags with force to get latest data
+            try {
+                await fetchedUser.fetchFlags({ force: true });
+            } catch (e) {
+                // Ignore fetch errors
+            }
+            
             const userFlags = fetchedUser.flags?.toArray() || [];
             let badgesList = userFlags
                 .filter(flag => flag !== 'VerifiedBot') // Handle bot badges separately
                 .map(flag => badgeEmojis[flag] || null)
                 .filter(Boolean);
             
-            // Add Nitro badge if user has Nitro subscription
-            // Check multiple properties as Discord API may return different values
-            if (fetchedUser.nitro || fetchedUser.premiumType) {
+            // Check ALL user properties for badge detection
+            const userJson = fetchedUser.toJSON();
+            
+            // Detect Nitro through multiple methods
+            // Method 1: Direct nitro property
+            if (fetchedUser.nitro) {
                 if (!badgesList.includes(badgeEmojis.Nitro)) {
                     badgesList.push(badgeEmojis.Nitro);
                 }
             }
             
-            // Add Server Boost badge if member has boosted in this server
+            // Method 2: Premium type
+            if (userJson.premium_type && userJson.premium_type > 0) {
+                if (!badgesList.includes(badgeEmojis.Nitro)) {
+                    badgesList.push(badgeEmojis.Nitro);
+                }
+            }
+            
+            // Method 3: Check for avatar decoration (Nitro feature)
+            if (fetchedUser.avatarDecorationURL?.() || userJson.avatar_decoration_data) {
+                if (!badgesList.includes(badgeEmojis.Nitro)) {
+                    badgesList.push(badgeEmojis.Nitro);
+                }
+            }
+            
+            // Detect Server Boost badge
             if (member && member.premiumSinceTimestamp) {
                 if (!badgesList.includes(badgeEmojis.ServerBoost)) {
                     badgesList.push(badgeEmojis.ServerBoost);
                 }
             }
             
-            // Check for Quest badge (might be in flags with different name)
-            const hasQuestBadge = userFlags.some(f => f.toLowerCase().includes('quest'));
-            if (hasQuestBadge && badgeEmojis.Quest) {
+            // Try to detect Quest badge from flags or properties
+            const hasQuestFlag = userFlags.some(f => f.toLowerCase().includes('quest'));
+            if (hasQuestFlag && badgeEmojis.Quest) {
                 if (!badgesList.includes(badgeEmojis.Quest)) {
                     badgesList.push(badgeEmojis.Quest);
                 }
             }
             
+            // Detect Orb badge
+            const hasOrbFlag = userFlags.some(f => f.toLowerCase() === 'orb' || f.toLowerCase().includes('orb'));
+            if (hasOrbFlag && badgeEmojis.Orb) {
+                if (!badgesList.includes(badgeEmojis.Orb)) {
+                    badgesList.push(badgeEmojis.Orb);
+                }
+            }
+            
             // Bot-specific badges
             if (fetchedUser.bot) {
-                badgesList.unshift('<:commands:1443008796111802500>'); // Bot badge
+                if (!badgesList.includes('<:commands:1443008796111802500>')) {
+                    badgesList.unshift('<:commands:1443008796111802500>'); // Bot badge
+                }
                 if (userFlags.includes('VerifiedBot')) {
                     badgesList.unshift('<a:1134verifiedanimated:1445856708894134489>'); // Verified badge
                 }
@@ -1614,10 +1648,11 @@ Type \`reset\` to revert back to your original name. Examples: Shadow, Phoenix, 
             
             // Comprehensive debug logging
             console.log(`[USER-INFO DEBUG] User: ${fetchedUser.username}`);
-            console.log(`  Flags: ${userFlags.join(', ') || 'none'}`);
-            console.log(`  Nitro: ${fetchedUser.nitro || 'none'} | PremiumType: ${fetchedUser.premiumType || 'none'}`);
-            console.log(`  Server Boost: ${member?.premiumSinceTimestamp ? 'YES' : 'NO'}`);
-            console.log(`  Badges Detected: ${badgesList.join(' ') || 'none'}`);
+            console.log(`  All Flags: ${userFlags.join(', ') || 'none'}`);
+            console.log(`  Direct Properties: nitro=${fetchedUser.nitro}, premium_type=${userJson.premium_type}, decoration=${!!userJson.avatar_decoration_data}`);
+            console.log(`  Server Boost: ${member?.premiumSinceTimestamp ? 'YES ('+new Date(member.premiumSinceTimestamp).toDateString()+')' : 'NO'}`);
+            console.log(`  Badges Count: ${badgesList.length}`);
+            console.log(`  Badges: ${badgesList.join(' ') || 'none'}`);
             
             const badges = badgesList.join(' ') || '';
             
