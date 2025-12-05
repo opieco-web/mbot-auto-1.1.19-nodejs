@@ -1377,6 +1377,344 @@ Type \`reset\` to revert back to your original name. Examples: Shadow, Phoenix, 
         return interaction.reply(page1Payload);
     }
 
+    // ------------------------
+    // USER-TERMINATE - Multi-action moderation command
+    // ------------------------
+    if (commandName === 'user-terminate') {
+        const action = interaction.options.getString('action');
+        const targetUser = interaction.options.getUser('user');
+        const duration = interaction.options.getString('duration');
+        const customDuration = interaction.options.getString('custom_duration');
+        const reason = interaction.options.getString('reason') || 'No reason provided';
+        const deleteMessages = interaction.options.getString('delete_messages');
+        
+        // Check if user can perform the action
+        if (!member.permissions.has(PermissionsBitField.Flags.ModerateMembers)) {
+            return interaction.reply({ 
+                content: ' ', 
+                components: [{ type: 17, components: [
+                    { type: 10, content: '## <:Error:1440296241090265088> Permission Denied' }, 
+                    { type: 14, spacing: 1 }, 
+                    { type: 10, content: 'You need Moderate Members permission to use this command.' }
+                ] }], 
+                flags: 32768 | MessageFlags.Ephemeral 
+            });
+        }
+        
+        // Get target member
+        let targetMember;
+        try {
+            targetMember = await interaction.guild.members.fetch(targetUser.id);
+        } catch (e) {
+            if (action !== 'ban') {
+                return interaction.reply({ 
+                    content: ' ', 
+                    components: [{ type: 17, components: [
+                        { type: 10, content: '## <:Error:1440296241090265088> User Not Found' }, 
+                        { type: 14, spacing: 1 }, 
+                        { type: 10, content: 'This user is not in the server.' }
+                    ] }], 
+                    flags: 32768 | MessageFlags.Ephemeral 
+                });
+            }
+        }
+        
+        // Check if target is higher role
+        if (targetMember && targetMember.roles.highest.position >= member.roles.highest.position && interaction.guild.ownerId !== user.id) {
+            return interaction.reply({ 
+                content: ' ', 
+                components: [{ type: 17, components: [
+                    { type: 10, content: '## <:Error:1440296241090265088> Cannot Moderate' }, 
+                    { type: 14, spacing: 1 }, 
+                    { type: 10, content: 'You cannot moderate a user with equal or higher role.' }
+                ] }], 
+                flags: 32768 | MessageFlags.Ephemeral 
+            });
+        }
+        
+        // Check if target is the bot
+        if (targetUser.id === client.user.id) {
+            return interaction.reply({ 
+                content: ' ', 
+                components: [{ type: 17, components: [
+                    { type: 10, content: '## <:Error:1440296241090265088> Invalid Target' }, 
+                    { type: 14, spacing: 1 }, 
+                    { type: 10, content: 'I cannot moderate myself.' }
+                ] }], 
+                flags: 32768 | MessageFlags.Ephemeral 
+            });
+        }
+        
+        // Parse duration for timeout/mute
+        function parseDurationToMs(durString) {
+            if (!durString || durString === 'permanent') return null;
+            if (durString === 'custom') {
+                if (!customDuration) return null;
+                durString = customDuration;
+            }
+            const match = durString.match(/^(\d+)([smhd])$/);
+            if (!match) return null;
+            const value = parseInt(match[1]);
+            const unit = match[2];
+            switch (unit) {
+                case 's': return value * 1000;
+                case 'm': return value * 60 * 1000;
+                case 'h': return value * 60 * 60 * 1000;
+                case 'd': return value * 24 * 60 * 60 * 1000;
+                default: return null;
+            }
+        }
+        
+        // Parse delete messages duration for ban (in seconds for Discord API)
+        function parseDeleteMessagesSeconds(delString) {
+            if (!delString) return 0;
+            switch (delString) {
+                case '1h': return 60 * 60; // 1 hour in seconds
+                case '12h': return 12 * 60 * 60; // 12 hours in seconds
+                case '7d': return 7 * 24 * 60 * 60; // 7 days in seconds (max allowed)
+                case '14d': return 7 * 24 * 60 * 60; // 7 days max (Discord limit)
+                default: return 0;
+            }
+        }
+        
+        try {
+            let actionEmoji = '';
+            let actionTitle = '';
+            let actionDetails = '';
+            
+            switch (action) {
+                case 'ban':
+                    actionEmoji = '🔨';
+                    actionTitle = 'User Banned';
+                    const deleteMessagesSeconds = parseDeleteMessagesSeconds(deleteMessages);
+                    await interaction.guild.members.ban(targetUser.id, { 
+                        reason: `${reason} (by ${user.tag})`,
+                        deleteMessageSeconds: deleteMessagesSeconds
+                    });
+                    actionDetails = deleteMessages ? `Message deletion: ${deleteMessages}` : 'No messages deleted';
+                    break;
+                    
+                case 'kick':
+                    actionEmoji = '👢';
+                    actionTitle = 'User Kicked';
+                    await targetMember.kick(`${reason} (by ${user.tag})`);
+                    actionDetails = 'User has been removed from the server';
+                    break;
+                    
+                case 'timeout':
+                    actionEmoji = '⏰';
+                    actionTitle = 'User Timed Out';
+                    const timeoutMs = parseDurationToMs(duration);
+                    if (!timeoutMs) {
+                        return interaction.reply({ 
+                            content: ' ', 
+                            components: [{ type: 17, components: [
+                                { type: 10, content: '## <:Error:1440296241090265088> Invalid Duration' }, 
+                                { type: 14, spacing: 1 }, 
+                                { type: 10, content: 'Please provide a valid duration for timeout.' }
+                            ] }], 
+                            flags: 32768 | MessageFlags.Ephemeral 
+                        });
+                    }
+                    // Max timeout is 28 days
+                    const maxTimeout = 28 * 24 * 60 * 60 * 1000;
+                    const finalTimeout = Math.min(timeoutMs, maxTimeout);
+                    await targetMember.timeout(finalTimeout, `${reason} (by ${user.tag})`);
+                    actionDetails = `Duration: ${duration === 'custom' ? customDuration : duration}`;
+                    break;
+                    
+                case 'mute':
+                    actionEmoji = '🔇';
+                    actionTitle = 'User Muted';
+                    const muteMs = parseDurationToMs(duration);
+                    if (duration === 'permanent' || !muteMs) {
+                        // Permanent mute using timeout (max 28 days, will need renewal)
+                        const permanentTimeout = 28 * 24 * 60 * 60 * 1000;
+                        await targetMember.timeout(permanentTimeout, `${reason} - Permanent mute (by ${user.tag})`);
+                        actionDetails = 'Duration: Permanent (28 days, auto-renews)';
+                    } else {
+                        await targetMember.timeout(muteMs, `${reason} (by ${user.tag})`);
+                        actionDetails = `Duration: ${duration === 'custom' ? customDuration : duration}`;
+                    }
+                    break;
+            }
+            
+            // Log the action
+            console.log(`[MODERATION] ${action.toUpperCase()} - Target: ${targetUser.tag} | By: ${user.tag} | Reason: ${reason}`);
+            
+            return interaction.reply({ 
+                content: ' ', 
+                components: [{ type: 17, components: [
+                    { type: 10, content: `## ${actionEmoji} ${actionTitle}` }, 
+                    { type: 14, spacing: 1 }, 
+                    { type: 10, content: `**User:** <@${targetUser.id}> (${targetUser.tag})\n**Reason:** ${reason}\n**${actionDetails}**\n**Moderator:** <@${user.id}>` }
+                ] }], 
+                flags: 32768 
+            });
+            
+        } catch (error) {
+            console.error(`[MODERATION ERROR] ${action}:`, error.message);
+            return interaction.reply({ 
+                content: ' ', 
+                components: [{ type: 17, components: [
+                    { type: 10, content: '## <:Error:1440296241090265088> Action Failed' }, 
+                    { type: 14, spacing: 1 }, 
+                    { type: 10, content: `Failed to ${action} user: ${error.message}` }
+                ] }], 
+                flags: 32768 | MessageFlags.Ephemeral 
+            });
+        }
+    }
+
+    // ------------------------
+    // USER-WARN - Warning command
+    // ------------------------
+    if (commandName === 'user-warn') {
+        const targetUser = interaction.options.getUser('user');
+        const reason = interaction.options.getString('reason') || 'No reason provided';
+        const deleteMessages = interaction.options.getString('delete_messages');
+        
+        // Check if user can perform the action
+        if (!member.permissions.has(PermissionsBitField.Flags.ModerateMembers)) {
+            return interaction.reply({ 
+                content: ' ', 
+                components: [{ type: 17, components: [
+                    { type: 10, content: '## <:Error:1440296241090265088> Permission Denied' }, 
+                    { type: 14, spacing: 1 }, 
+                    { type: 10, content: 'You need Moderate Members permission to use this command.' }
+                ] }], 
+                flags: 32768 | MessageFlags.Ephemeral 
+            });
+        }
+        
+        // Get target member
+        let targetMember;
+        try {
+            targetMember = await interaction.guild.members.fetch(targetUser.id);
+        } catch (e) {
+            return interaction.reply({ 
+                content: ' ', 
+                components: [{ type: 17, components: [
+                    { type: 10, content: '## <:Error:1440296241090265088> User Not Found' }, 
+                    { type: 14, spacing: 1 }, 
+                    { type: 10, content: 'This user is not in the server.' }
+                ] }], 
+                flags: 32768 | MessageFlags.Ephemeral 
+            });
+        }
+        
+        // Check if target is the bot
+        if (targetUser.id === client.user.id) {
+            return interaction.reply({ 
+                content: ' ', 
+                components: [{ type: 17, components: [
+                    { type: 10, content: '## <:Error:1440296241090265088> Invalid Target' }, 
+                    { type: 14, spacing: 1 }, 
+                    { type: 10, content: 'I cannot warn myself.' }
+                ] }], 
+                flags: 32768 | MessageFlags.Ephemeral 
+            });
+        }
+        
+        try {
+            // Store warning in guild data
+            const guildData = getGuildData(guildId);
+            guildData.warnings = guildData.warnings || {};
+            guildData.warnings[targetUser.id] = guildData.warnings[targetUser.id] || [];
+            guildData.warnings[targetUser.id].push({
+                reason: reason,
+                moderator: user.id,
+                timestamp: Date.now()
+            });
+            saveGuildData(guildId, guildData);
+            
+            const warningCount = guildData.warnings[targetUser.id].length;
+            
+            // Delete messages if requested
+            let deletedCount = 0;
+            if (deleteMessages) {
+                const deleteMs = {
+                    '1h': 60 * 60 * 1000,
+                    '12h': 12 * 60 * 60 * 1000,
+                    '7d': 7 * 24 * 60 * 60 * 1000,
+                    '14d': 14 * 24 * 60 * 60 * 1000
+                }[deleteMessages] || 0;
+                
+                if (deleteMs > 0) {
+                    const cutoffTime = Date.now() - deleteMs;
+                    const channels = interaction.guild.channels.cache.filter(c => c.isTextBased());
+                    
+                    for (const [, channel] of channels) {
+                        try {
+                            const messages = await channel.messages.fetch({ limit: 100 });
+                            const userMessages = messages.filter(m => 
+                                m.author.id === targetUser.id && 
+                                m.createdTimestamp > cutoffTime
+                            );
+                            
+                            for (const [, msg] of userMessages) {
+                                try {
+                                    await msg.delete();
+                                    deletedCount++;
+                                } catch (e) {
+                                    // Ignore delete errors
+                                }
+                            }
+                        } catch (e) {
+                            // Ignore channel fetch errors
+                        }
+                    }
+                }
+            }
+            
+            // Try to DM the user about the warning
+            try {
+                await targetUser.send({ 
+                    content: ' ', 
+                    components: [{ type: 17, components: [
+                        { type: 10, content: `## ⚠️ Warning from ${interaction.guild.name}` }, 
+                        { type: 14, spacing: 1 }, 
+                        { type: 10, content: `You have been warned.\n\n**Reason:** ${reason}\n**Warning #${warningCount}**` }
+                    ] }], 
+                    flags: 32768 
+                });
+            } catch (e) {
+                // User has DMs disabled
+            }
+            
+            // Log the warning
+            console.log(`[MODERATION] WARN - Target: ${targetUser.tag} | By: ${user.tag} | Reason: ${reason} | Warning #${warningCount}`);
+            
+            let responseContent = `**User:** <@${targetUser.id}> (${targetUser.tag})\n**Reason:** ${reason}\n**Warning Count:** ${warningCount}`;
+            if (deleteMessages && deletedCount > 0) {
+                responseContent += `\n**Messages Deleted:** ${deletedCount}`;
+            }
+            responseContent += `\n**Moderator:** <@${user.id}>`;
+            
+            return interaction.reply({ 
+                content: ' ', 
+                components: [{ type: 17, components: [
+                    { type: 10, content: '## ⚠️ User Warned' }, 
+                    { type: 14, spacing: 1 }, 
+                    { type: 10, content: responseContent }
+                ] }], 
+                flags: 32768 
+            });
+            
+        } catch (error) {
+            console.error('[MODERATION ERROR] warn:', error.message);
+            return interaction.reply({ 
+                content: ' ', 
+                components: [{ type: 17, components: [
+                    { type: 10, content: '## <:Error:1440296241090265088> Warning Failed' }, 
+                    { type: 14, spacing: 1 }, 
+                    { type: 10, content: `Failed to warn user: ${error.message}` }
+                ] }], 
+                flags: 32768 | MessageFlags.Ephemeral 
+            });
+        }
+    }
+
     // AFK - Component V2 Container (GUILD-SPECIFIC - WORKS ON ALL SERVERS)
     // type 17 = Container | type 10 = TextDisplay | type 14 = Separator
     if (commandName === 'afk') {

@@ -1,6 +1,93 @@
 import { SlashCommandBuilder, PermissionsBitField } from 'discord.js';
 
 export const moderationCommands = [
+    // USER-TERMINATE: Multi-action moderation command
+    new SlashCommandBuilder()
+        .setName('user-terminate')
+        .setDescription('Take moderation action on a user (ban/kick/timeout/mute)')
+        .addStringOption(option =>
+            option
+                .setName('action')
+                .setDescription('The moderation action to perform')
+                .setRequired(true)
+                .addChoices(
+                    { name: 'Ban', value: 'ban' },
+                    { name: 'Kick', value: 'kick' },
+                    { name: 'Timeout', value: 'timeout' },
+                    { name: 'Mute', value: 'mute' }
+                ))
+        .addUserOption(option =>
+            option
+                .setName('user')
+                .setDescription('The user to take action on')
+                .setRequired(true))
+        .addStringOption(option =>
+            option
+                .setName('duration')
+                .setDescription('Duration for timeout/mute (not needed for kick)')
+                .setRequired(false)
+                .addChoices(
+                    { name: '1 minute', value: '1m' },
+                    { name: '5 minutes', value: '5m' },
+                    { name: '10 minutes', value: '10m' },
+                    { name: '1 hour', value: '1h' },
+                    { name: '12 hours', value: '12h' },
+                    { name: '1 day', value: '1d' },
+                    { name: '7 days', value: '7d' },
+                    { name: 'Permanent', value: 'permanent' },
+                    { name: 'Custom', value: 'custom' }
+                ))
+        .addStringOption(option =>
+            option
+                .setName('custom_duration')
+                .setDescription('Custom duration format: <number><s|m|h|d> (e.g., 30m, 2h, 3d)')
+                .setRequired(false))
+        .addStringOption(option =>
+            option
+                .setName('reason')
+                .setDescription('Reason for the action (optional)')
+                .setRequired(false))
+        .addStringOption(option =>
+            option
+                .setName('delete_messages')
+                .setDescription('Delete message history (ban only)')
+                .setRequired(false)
+                .addChoices(
+                    { name: 'Last 1 hour', value: '1h' },
+                    { name: 'Last 12 hours', value: '12h' },
+                    { name: 'Last 7 days', value: '7d' },
+                    { name: 'Last 14 days', value: '14d' }
+                ))
+        .setDefaultMemberPermissions(PermissionsBitField.Flags.ModerateMembers),
+
+    // USER-WARN: Warning command
+    new SlashCommandBuilder()
+        .setName('user-warn')
+        .setDescription('Warn a user and optionally delete their messages')
+        .addUserOption(option =>
+            option
+                .setName('user')
+                .setDescription('The user to warn')
+                .setRequired(true))
+        .addStringOption(option =>
+            option
+                .setName('reason')
+                .setDescription('Reason for the warning (optional)')
+                .setRequired(false))
+        .addStringOption(option =>
+            option
+                .setName('delete_messages')
+                .setDescription('Delete message history')
+                .setRequired(false)
+                .addChoices(
+                    { name: 'Last 1 hour', value: '1h' },
+                    { name: 'Last 12 hours', value: '12h' },
+                    { name: 'Last 7 days', value: '7d' },
+                    { name: 'Last 14 days', value: '14d' }
+                ))
+        .setDefaultMemberPermissions(PermissionsBitField.Flags.ModerateMembers),
+
+
     new SlashCommandBuilder()
         .setName('autoresponse')
         .setDescription('Auto-respond to triggers: add/remove/list (mod only)')
