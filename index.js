@@ -1581,6 +1581,29 @@ Type \`reset\` to revert back to your original name. Examples: Shadow, Phoenix, 
                 .map(flag => badgeEmojis[flag] || null)
                 .filter(Boolean);
             
+            // Add Nitro badge if user has Nitro subscription
+            // Check multiple properties as Discord API may return different values
+            if (fetchedUser.nitro || fetchedUser.premiumType) {
+                if (!badgesList.includes(badgeEmojis.Nitro)) {
+                    badgesList.push(badgeEmojis.Nitro);
+                }
+            }
+            
+            // Add Server Boost badge if member has boosted in this server
+            if (member && member.premiumSinceTimestamp) {
+                if (!badgesList.includes(badgeEmojis.ServerBoost)) {
+                    badgesList.push(badgeEmojis.ServerBoost);
+                }
+            }
+            
+            // Check for Quest badge (might be in flags with different name)
+            const hasQuestBadge = userFlags.some(f => f.toLowerCase().includes('quest'));
+            if (hasQuestBadge && badgeEmojis.Quest) {
+                if (!badgesList.includes(badgeEmojis.Quest)) {
+                    badgesList.push(badgeEmojis.Quest);
+                }
+            }
+            
             // Bot-specific badges
             if (fetchedUser.bot) {
                 badgesList.unshift('<:commands:1443008796111802500>'); // Bot badge
@@ -1588,6 +1611,13 @@ Type \`reset\` to revert back to your original name. Examples: Shadow, Phoenix, 
                     badgesList.unshift('<a:1134verifiedanimated:1445856708894134489>'); // Verified badge
                 }
             }
+            
+            // Comprehensive debug logging
+            console.log(`[USER-INFO DEBUG] User: ${fetchedUser.username}`);
+            console.log(`  Flags: ${userFlags.join(', ') || 'none'}`);
+            console.log(`  Nitro: ${fetchedUser.nitro || 'none'} | PremiumType: ${fetchedUser.premiumType || 'none'}`);
+            console.log(`  Server Boost: ${member?.premiumSinceTimestamp ? 'YES' : 'NO'}`);
+            console.log(`  Badges Detected: ${badgesList.join(' ') || 'none'}`);
             
             const badges = badgesList.join(' ') || '';
             
