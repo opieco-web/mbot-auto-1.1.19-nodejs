@@ -1,0 +1,45 @@
+# COMPLETE DISCORD BADGES & EMOJI MAPPING
+
+## Discord.js Flag Names → Badge Display Names
+
+Based on Discord API and discord.js v14, here are ALL available user flags/badges:
+
+### OBTAINABLE BADGES
+1. Staff / Discord Employee
+2. Hypesquad
+3. HypeSquadOnlineHouse1 (House of Bravery)
+4. HypeSquadOnlineHouse2 (House of Brilliance)
+5. HypeSquadOnlineHouse3 (House of Balance)
+6. BugHunterLevel1 (Bug Hunter)
+7. BugHunterLevel2 (Gold Bug Hunter)
+8. PremiumEarlySupporter (Early Supporter)
+9. VerifiedDeveloper (Early Verified Bot Developer)
+10. ActiveDeveloper (Active Developer)
+11. Quest (Completed a Quest)
+12. ServerBoost (Nitro Booster)
+13. Nitro (Nitro Subscriber)
+14. VerifiedBot (Bot with slash commands)
+15. SupportsCommands (Supports commands)
+16. CertifiedModerator (Moderator Programs)
+17. AutoMod (AutoMod system)
+18. Orb (Previously known as Orb)
+19. OriginalUsername (Originally Known As)
+20. Partner (Partnered Server Owner)
+
+### NITRO/SUBSCRIPTION TIERS
+- Nitro (Base/Premium)
+- NitroBronze (1 month subscription)
+- NitroSilver (3 months subscription)
+- NitroGold (6 months subscription)
+- NitroPlatinum (1 year subscription)
+- NitroDiamond (2 years subscription)
+- NitroEmerald (3 years subscription)
+- NitroOpal (4+ years subscription)
+
+### BOT SPECIFIC
+- Bot (Slash commands badge)
+- VerifiedBot (Verified bot badge)
+
+### SYSTEM FLAGS
+- System
+- TeamUser

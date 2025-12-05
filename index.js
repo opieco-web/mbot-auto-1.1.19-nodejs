@@ -1529,21 +1529,30 @@ Type \`reset\` to revert back to your original name. Examples: Shadow, Phoenix, 
             const createdAt = Math.floor(fetchedUser.createdTimestamp / 1000);
             const bannerColor = fetchedUser.hexAccentColor || '#000000';
             
-            // Badge mapping
+            // Badge mapping - COMPREHENSIVE LIST OF ALL DISCORD BADGES
             const badgeEmojis = {
+                // Discord Staff & Partner Programs
                 Staff: '<:discordstaff:1316471570478432297>',
                 Partner: '<:partneredserverowner:1446448301397246028>',
                 Hypesquad: '<:hypesquadevents:1445058394871300340>',
+                
+                // Bug Hunters
                 BugHunterLevel1: '<:discordbughunter:1446448373917028433>',
                 BugHunterLevel2: '<:discordgoldbughunter:1446448369760469013>',
+                
+                // HypeSquad Houses
                 HypeSquadOnlineHouse1: '<:hypesquadbravery:1446448268325163040>',
                 HypeSquadOnlineHouse2: '<:4hypesquadbrilliance:1446448275615125577>',
                 HypeSquadOnlineHouse3: '<:hypesquadbalance:1446448258158432276>',
+                
+                // Developer & Bot Related
                 PremiumEarlySupporter: '<:earlysupporter:1446448308196216894>',
                 VerifiedDeveloper: '<:earlyverifiedbotdeveloper:1446448305877024809>',
                 ActiveDeveloper: '<:activedeveloperbadge:1446448245856276601>',
                 VerifiedBot: '<:premiumbot:1316695779775651860>',
                 CertifiedModerator: '<:discordmod:1316695781411459163>',
+                
+                // Nitro & Subscription
                 Nitro: '<:subscribernitro:1446448348239499367>',
                 NitroBronze: '<:bronze:1445059117940084756>',
                 NitroSilver: '<:silver:1445059123074039881>',
@@ -1552,12 +1561,18 @@ Type \`reset\` to revert back to your original name. Examples: Shadow, Phoenix, 
                 NitroDiamond: '<:diamond:1445059120423239812>',
                 NitroEmerald: '<:emerald:1445059130799685787>',
                 NitroOpal: '<:opal:1445058814976983221>',
+                
+                // Community & Engagement
                 ServerBoost: '<:evolvingbadgenitro1months:1446448252571353098>',
                 Quest: '<:completedaquest:1446448384385749153>',
                 SupportsCommands: '<:commands:1443008796111802500>',
                 AutoMod: '<:automod:1445058372578709666>',
+                
+                // Special & Legacy
                 Orb: '<:orb:1445850939721252966>',
-                OriginalUsername: '<:originallyknownas:1446448241406246953>'
+                OriginalUsername: '<:originallyknownas:1446448241406246953>',
+                System: '<:system:1316695783043866715>',
+                TeamUser: '<:teamuser:1316695784596049979>'
             };
             
             const userFlags = fetchedUser.flags?.toArray() || [];
