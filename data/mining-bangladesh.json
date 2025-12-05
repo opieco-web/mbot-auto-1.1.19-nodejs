@@ -137,6 +137,16 @@
       "guildId": "1296783492989980682",
       "nickname": "<:mg_dog_laugh:1439956908269375518>",
       "timestamp": 1764692889802
+    },
+    "1445473410556629045": {
+      "guildId": "1296783492989980682",
+      "nickname": "I'll help the first 20 people interested on how to  start earning $70k or more within a week, but you will reimburse me 10% of your profits when you receive it. Note: only interested people should send a friend request or send me a dm! ask me (HOW) via Telegram @stevehenry0",
+      "timestamp": 1764852385070
+    },
+    "1065350468928290828": {
+      "guildId": "1296783492989980682",
+      "nickname": "!bkl <@1445473410556629045>",
+      "timestamp": 1764852440119
     }
   },
   "prefixes": {},
@@ -147,11 +157,12 @@
     "users": [
       "1294699516955725890",
       "981187724151246868",
-      "1444455537407426673"
+      "1444455537407426673",
+      "1445473410556629045"
     ],
     "allowedIds": [
-      "1065350468928290828",
-      "1296848100958142544"
+      "role:1296848100958142544",
+      "1065350468928290828"
     ]
   }
 }
